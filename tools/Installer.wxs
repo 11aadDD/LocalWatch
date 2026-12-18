@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+<Product Id="*" Name="LocalWatch 任务助手" Language="2052" Codepage="936" Version="4.2.0" Manufacturer="LocalWatch" UpgradeCode="7159D287-FEE4-4CF0-A6C7-4C2380CE03DD">
+  <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" SummaryCodepage="936" Languages="2052"/>
+  <MajorUpgrade DowngradeErrorMessage="已安装更新版本的 LocalWatch。"/>
+  <MediaTemplate EmbedCab="yes"/>
+  <Icon Id="LocalWatch.ico" SourceFile="$(var.Source)\LocalWatch.ico"/>
+  <Property Id="ARPPRODUCTICON" Value="LocalWatch.ico"/>
+  <Property Id="ARPNOMODIFY" Value="1"/>
+  <Property Id="DefaultUIFont" Value="BodyFont"/>
+  <Directory Id="TARGETDIR" Name="SourceDir">
+    <Directory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLDIR" Name="LocalWatch">
+          <Directory Id="RuntimeDir" Name="runtime">
+            <Directory Id="Loader32" Name="x86"/>
+            <Directory Id="Loader64" Name="x64"/>
+          </Directory>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Directory Id="ProgramMenuFolder">
+      <Directory Id="StartFolder" Name="LocalWatch">
+        <Component Id="StartLinks" Guid="85BA5F00-EDE1-4F83-B709-341D0E9C2B9D">
+          <Shortcut Id="AppLink" Name="LocalWatch" Target="[INSTALLDIR]LocalWatch.exe" WorkingDirectory="INSTALLDIR" Icon="LocalWatch.ico" IconIndex="0"/>
+          <Shortcut Id="HelpLink" Name="LocalWatch 快速入门" Target="[INSTALLDIR]QuickStart.html" WorkingDirectory="INSTALLDIR"/>
+          <Shortcut Id="AuthorLink" Name="LocalWatch 作者的话" Target="[INSTALLDIR]Author.html" WorkingDirectory="INSTALLDIR"/>
+          <RemoveFolder Id="RemoveStart" On="uninstall"/>
+          <RegistryValue Root="HKCU" Key="Software\LocalWatch\Installer" Name="Menu" Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+    </Directory>
+    <Directory Id="DesktopFolder">
+      <Component Id="DesktopLink" Guid="FEE16F6B-D25A-4776-835D-7AF8814AD19B">
+        <Shortcut Id="DesktopApp" Name="LocalWatch" Target="[INSTALLDIR]LocalWatch.exe" WorkingDirectory="INSTALLDIR" Icon="LocalWatch.ico" IconIndex="0"/>
+        <RegistryValue Root="HKCU" Key="Software\LocalWatch\Installer" Name="Desktop" Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+    </Directory>
+  </Directory>
+  <?include Payload.wxi ?>
+  <Feature Id="Main" Title="LocalWatch" Level="1">
+    <ComponentRef Id="StartLinks"/><ComponentRef Id="DesktopLink"/><ComponentGroupRef Id="Payload"/>
+  </Feature>
+  <UI>
+    <TextStyle Id="BodyFont" FaceName="Microsoft YaHei UI" Size="9"/>
+    <TextStyle Id="TitleFont" FaceName="Microsoft YaHei UI" Size="15" Bold="yes" Red="0" Green="105" Blue="99"/>
+    <Dialog Id="Setup" Width="375" Height="228" Title="LocalWatch 任务助手">
+      <Control Id="Title" Type="Text" X="20" Y="16" Width="337" Height="31" Text="{\TitleFont}安装 LocalWatch 任务助手"/>
+      <Control Id="Info" Type="Text" X="21" Y="57" Width="334" Height="43" Text="将为当前用户安装 4.2.0-preview.17 测试版，在桌面和开始菜单创建快捷方式。更新前请先从托盘退出旧版本。"/>
+      <Control Id="Location" Type="Text" X="21" Y="104" Width="334" Height="39" Text="安装位置  [INSTALLDIR]"/>
+      <Control Id="Hint" Type="Text" X="21" Y="147" Width="334" Height="28" Text="安装后可从任务面板读取在线课程或打开本地课程。"/>
+      <Control Id="Divider" Type="Line" X="0" Y="179" Width="375" Height="1"/>
+      <Control Id="Go" Type="PushButton" X="190" Y="190" Width="78" Height="25" Default="yes" Text="安装"><Publish Event="EndDialog" Value="Return">1</Publish></Control>
+      <Control Id="Cancel" Type="PushButton" X="278" Y="190" Width="78" Height="25" Cancel="yes" Text="取消"><Publish Event="EndDialog" Value="Exit">1</Publish></Control>
+    </Dialog>
+    <Dialog Id="FinishDlg" Width="375" Height="174" Title="LocalWatch 任务助手">
+      <Control Id="Title" Type="Text" X="20" Y="16" Width="330" Height="32" Text="{\TitleFont}安装完成"/>
+      <Control Id="Info" Type="Text" X="21" Y="60" Width="334" Height="60" Text="双击桌面上的 LocalWatch 打开面板。首次使用可登录并读取在线课程，或打开本地课程。"/>
+      <Control Id="OK" Type="PushButton" X="278" Y="132" Width="78" Height="25" Default="yes" Cancel="yes" Text="完成"><Publish Event="EndDialog" Value="Return">1</Publish></Control>
+    </Dialog>
+    <InstallUISequence>
+      <Show Dialog="Setup" Before="ExecuteAction">NOT Installed AND NOT REMOVE AND NOT PATCH</Show>
+      <Show Dialog="FinishDlg" After="ExecuteAction">NOT Installed AND NOT REMOVE AND NOT PATCH</Show>
+    </InstallUISequence>
+  </UI>
+</Product>
+</Wix>

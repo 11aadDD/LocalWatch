@@ -1,0 +1,34 @@
+# Build outputs
+*.exe
+*.dll
+*.pdb
+*.msi
+*.zip
+*.tmp
+*.wixobj
+*.wixpdb
+
+# Local WebView2/runtime payloads
+runtime/
+vendor/
+
+# Local data and diagnostics
+LocalWatchChecks*/
+*.log
+*.jsonl
+site/
+profiles/
+outputs/
+work/
+
+# IDE and OS files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Private handoff notes
+HANDOFF-*.md
