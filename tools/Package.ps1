@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$Wix,[Parameter(Mandatory=$true)][string]$Out)
+param([Parameter(Mandatory=$true)][string]$Wix,[Parameter(Mandatory=$true)][string]$Out,[switch]$SkipBuild)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $Wix=(Resolve-Path -LiteralPath $Wix).Path
@@ -23,8 +23,10 @@ function Copy-ReleaseFile([string]$name,[string]$destination) {
 }
 Push-Location -LiteralPath $root
 try {
-    & .\build.cmd test
-    if($LASTEXITCODE -ne 0){throw 'Tests failed'}
+    if(-not $SkipBuild){
+        & .\build.cmd test
+        if($LASTEXITCODE -ne 0){throw 'Tests failed'}
+    }
     $xml='<Include xmlns="http://schemas.microsoft.com/wix/2006/wi"><ComponentGroup Id="Payload">'
     foreach($entry in $dirs){
         $dir,$rel,$guid,$list=$entry

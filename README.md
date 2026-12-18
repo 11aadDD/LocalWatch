@@ -43,7 +43,7 @@ LocalWatch 只负责辅助打开和播放课程内容。平台是否记分、学
 
 ### 运行发布包
 
-从 GitHub Releases 下载 MSI 或 Portable ZIP。Windows 需要 WebView2 Runtime。打开 LocalWatch 后：
+从 GitHub Releases 下载 `Setup.exe`（推荐，安装时会检测并自动安装缺少的 WebView2 Runtime）、MSI 或 Portable ZIP。MSI 与 Portable ZIP 需要系统已安装 WebView2 Runtime（Windows 11 自带）。打开 LocalWatch 后：
 
 1. 点击“登录学习通”，在官方页面完成登录并确认。
 2. 点击“读取我的课程”，选择课程并等待章节读取完成。

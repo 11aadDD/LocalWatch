@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  WiX Burn bundle for LocalWatch.
+  Chain:
+    1. Microsoft Edge WebView2 Evergreen bootstrapper (only when no runtime is detected)
+    2. LocalWatch MSI (per-user install)
+
+  Required preprocessor variables:
+    var.MsiPath               - path to LocalWatch-<version>-Setup.msi
+    var.WebView2Bootstrapper  - path to MicrosoftEdgeWebView2Setup.exe
+    var.BundleVersion         - four-part MSI version, e.g. 4.2.0.17
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi"
+     xmlns:bal="http://schemas.microsoft.com/wix/BalExtension"
+     xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
+  <Bundle Name="LocalWatch 安装程序"
+          Version="$(var.BundleVersion)"
+          Manufacturer="LocalWatch"
+          UpgradeCode="B4A1D2C6-4E7F-4B39-9E1B-0C8A5F2D7A11">
+    <BootstrapperApplicationRef Id="WixStandardBootstrapperApplication.HyperlinkLicense">
+      <bal:WixStandardBootstrapperApplication LicenseUrl="https://github.com/11aadDD/LocalWatch/blob/main/LICENSE"
+                                               SuppressOptionsUI="yes"
+                                               LogoFile="$(var.LogoFile)" />
+    </BootstrapperApplicationRef>
+
+    <!-- Detect an installed WebView2 Evergreen Runtime. pv == 0.0.0.0 means "not installed". -->
+    <util:RegistrySearch Id="WVRT_HKLM32"
+                         Root="HKLM"
+                         Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+                         Value="pv"
+                         Result="value"
+                         Variable="WVRT_HKLM32"
+                         Win64="no" />
+    <util:RegistrySearch Id="WVRT_HKLM64"
+                         Root="HKLM"
+                         Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+                         Value="pv"
+                         Result="value"
+                         Variable="WVRT_HKLM64"
+                         Win64="yes" />
+    <util:RegistrySearch Id="WVRT_HKCU"
+                         Root="HKCU"
+                         Key="Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+                         Value="pv"
+                         Result="value"
+                         Variable="WVRT_HKCU"
+                         Win64="no" />
+
+    <Chain>
+      <ExePackage Id="WebView2Runtime"
+                  SourceFile="$(var.WebView2Bootstrapper)"
+                  Name="MicrosoftEdgeWebView2Setup.exe"
+                  InstallCommand="/silent /install"
+                  DetectCondition="(WVRT_HKLM32 &gt;= v1.0) OR (WVRT_HKLM64 &gt;= v1.0) OR (WVRT_HKCU &gt;= v1.0)"
+                  InstallCondition="NOT (REMOVE OR (WVRT_HKLM32 &gt;= v1.0) OR (WVRT_HKLM64 &gt;= v1.0) OR (WVRT_HKCU &gt;= v1.0))"
+                  Vital="no"
+                  Permanent="yes"
+                  Cache="no"
+                  Compressed="no" />
+      <MsiPackage Id="LocalWatchMSI"
+                  SourceFile="$(var.MsiPath)"
+                  Compressed="yes"
+                  Vital="yes"
+                  DisplayInternalUI="no" />
+    </Chain>
+  </Bundle>
+</Wix>

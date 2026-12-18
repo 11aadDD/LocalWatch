@@ -1,0 +1,105 @@
+name: release-sign
+
+# Cloud code signing for LocalWatch release artifacts through SignPath.io.
+# Free for open-source projects under the SignPath Foundation program.
+#
+# One-time setup (repository settings, not in git):
+#   Secret  SIGNPATH_API_TOKEN               - SignPath API token (read + submit)
+#   Variable SIGNPATH_ORGANIZATION_ID       - SignPath organization id
+#   Variable SIGNPATH_PROJECT_SLUG          - SignPath project slug
+#   Variable SIGNPATH_SIGNING_POLICY_SLUG   - signing policy slug (e.g. release-signing)
+#   Variable SIGNPATH_ARTIFACT_CONFIGURATION_SLUG - artifact configuration slug
+#
+# The workflow is skipped until SIGNPATH_ORGANIZATION_ID is configured.
+
+on:
+  workflow_dispatch:
+    inputs:
+      wix_version:
+        description: WebView2 SDK version used for reference assemblies
+        required: false
+        default: 1.0.2903.40
+
+jobs:
+  sign:
+    if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      WEBVIEW2_VERSION: 1.0.2903.40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch WebView2 SDK reference assemblies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/$env:WEBVIEW2_VERSION"
+          $nupkg = Join-Path $env:RUNNER_TEMP 'webview2.nupkg'
+          Invoke-WebRequest -Uri $url -OutFile $nupkg -UseBasicParsing
+          $dir = Join-Path $env:RUNNER_TEMP 'webview2'
+          Expand-Archive -LiteralPath $nupkg -DestinationPath $dir -Force
+          Copy-Item (Join-Path $dir 'lib\net462\Microsoft.Web.WebView2.Core.dll') .
+          Copy-Item (Join-Path $dir 'lib\net462\Microsoft.Web.WebView2.WinForms.dll') .
+          New-Item -ItemType Directory -Force runtime\x64, runtime\x86 | Out-Null
+          Copy-Item (Join-Path $dir 'runtimes\win-x64\native\WebView2Loader.dll') 'runtime\x64\WebView2Loader.dll'
+          Copy-Item (Join-Path $dir 'runtimes\win-x86\native\WebView2Loader.dll') 'runtime\x86\WebView2Loader.dll'
+
+      - name: Build and test
+        shell: cmd
+        run: build.cmd test
+
+      - name: Fetch WiX 3.14 toolset
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'wix314.zip'
+          $dir = Join-Path $env:RUNNER_TEMP 'wix314'
+          Invoke-WebRequest -Uri 'https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip' -OutFile $zip -UseBasicParsing
+          Expand-Archive -LiteralPath $zip -DestinationPath $dir -Force
+          "WIX_BIN=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding ascii
+
+      - name: Package MSI, portable ZIP and Setup bundle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'output'
+          & .\tools\Package.ps1 -Wix $env:WIX_BIN -Out $out -SkipBuild
+          $msi = Join-Path $out 'LocalWatch-4.2.0-preview.17-Setup.msi'
+          & .\tools\Bundle.ps1 -Wix $env:WIX_BIN -Msi $msi -Out $out
+          Get-ChildItem $out | Select-Object Name, Length
+
+      - name: Upload unsigned artifacts for signing
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocalWatch-unsigned
+          path: |
+            LocalWatch.exe
+            ${{ runner.temp }}/output/LocalWatch-4.2.0-preview.17-Setup.msi
+            ${{ runner.temp }}/output/LocalWatch-4.2.0-preview.17-Setup.exe
+          if-no-files-found: error
+
+      - name: Submit signing request to SignPath
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: List signed files
+        shell: pwsh
+        run: Get-ChildItem signed -Recurse | Select-Object FullName, Length
+
+      - name: Upload signed artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocalWatch-signed
+          path: signed
+          if-no-files-found: error
