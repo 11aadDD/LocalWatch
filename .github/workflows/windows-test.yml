@@ -1,0 +1,38 @@
+name: windows-test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      WEBVIEW2_VERSION: 1.0.2903.40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch WebView2 SDK reference assemblies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/$env:WEBVIEW2_VERSION"
+          $nupkg = Join-Path $env:RUNNER_TEMP 'webview2.nupkg'
+          Invoke-WebRequest -Uri $url -OutFile $nupkg -UseBasicParsing
+          $dir = Join-Path $env:RUNNER_TEMP 'webview2'
+          Expand-Archive -LiteralPath $nupkg -DestinationPath $dir -Force
+          $lib = Join-Path $dir 'lib\net462'
+          Copy-Item "$lib\Microsoft.Web.WebView2.Core.dll" .
+          Copy-Item "$lib\Microsoft.Web.WebView2.WinForms.dll" .
+          New-Item -ItemType Directory -Force runtime\x64, runtime\x86 | Out-Null
+          Copy-Item (Join-Path $dir 'runtimes\win-x64\native\WebView2Loader.dll') 'runtime\x64\WebView2Loader.dll'
+          Copy-Item (Join-Path $dir 'runtimes\win-x86\native\WebView2Loader.dll') 'runtime\x86\WebView2Loader.dll'
+          Get-ChildItem *.dll, runtime\*\*.dll | Select-Object Name, Length
+
+      - name: Build and run tests
+        shell: cmd
+        run: build.cmd test
