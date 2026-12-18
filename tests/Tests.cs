@@ -97,7 +97,11 @@ class Tests {
         r.Target=null; r.Enabled=true; r.Process=self;
         cfg.SetActive("audio",false); cfg.SetActive("process",true); cfg.Poll=40;
         var keys=new Engine(cfg,new Log(dir),dummy);
-        keys.Start(); Thread.Sleep(650); keys.Stop(); keys.Completion.Wait(); keys.Release();
+        keys.Start();
+        var deadline=Environment.TickCount+5000;
+        while(dummy.Events.Count<3 && Environment.TickCount<deadline) Thread.Sleep(20);
+        Thread.Sleep(60);
+        keys.Stop(); keys.Completion.Wait(); keys.Release();
         Assert(dummy.Events.SequenceEqual(new[]{65,9,13}),"sequence");
         cfg.Poll=40;
         cfg.SetActive("process",true);
